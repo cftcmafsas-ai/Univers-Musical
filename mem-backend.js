@@ -122,7 +122,7 @@ memSignoutChannel?.addEventListener('message',event=>{
 });
 window.addEventListener('message',event=>{
  let host='';try{host=new URL(event.origin).hostname.replace(/^www\./,'')}catch{return}
- if(host!=='mon-univers.rodolphetorrestirado.com'||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
+ if(!['univers.rodolphetorrestirado.com','mon-univers.rodolphetorrestirado.com'].includes(host)||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
  memSignoutChannel?.postMessage({type:'MU_CENTRAL_SIGNOUT'});
  clearMaMusiqueSession();
 });
