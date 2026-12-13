@@ -21,7 +21,7 @@ try{
 async function requestCentralAppSession(){
  if(window.parent===window)return null;
  let parentOrigin='';try{parentOrigin=new URL(document.referrer).origin;}catch{}
- if(!['https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
+ if(!['https://univers.rodolphetorrestirado.com','https://www.univers.rodolphetorrestirado.com','https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
  const nonce=crypto.randomUUID();
  return await new Promise(resolve=>{
   let settled=false;
