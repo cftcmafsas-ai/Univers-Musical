@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
   if (
     request.destination === 'script' ||
     request.destination === 'style' ||
-    /\\.(?:js|mjs|css)$/i.test(url.pathname)
+    url.pathname.endsWith('.js') || url.pathname.endsWith('.mjs') || url.pathname.endsWith('.css')
   ) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
