@@ -1,13 +1,12 @@
 'use strict';
 
 const CACHE_PREFIX = 'mon-espace-musique-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './app-icon.svg',
-  './app-pwa.js'
+  './app-icon.svg'
 ];
 
 self.addEventListener('install', event => {
@@ -39,10 +38,21 @@ self.addEventListener('fetch', event => {
     url.pathname.startsWith('/api/')
   ) return;
 
+  // Les scripts et feuilles de style pilotent la session et l'interface :
+  // ils doivent toujours être récupérés à jour, jamais servis depuis un ancien cache.
+  if (
+    request.destination === 'script' ||
+    request.destination === 'style' ||
+    /\\.(?:js|mjs|css)(?:$|\\?)/i.test(url.pathname + url.search)
+  ) {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: 'no-store' });
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(request, response.clone());
