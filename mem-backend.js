@@ -33,7 +33,7 @@ async function requestCentralAppSession(){
    else if(data.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null);
   };
   window.addEventListener('message',listener);
-  const timer=setTimeout(()=>finish(null),7000);
+  const timer=setTimeout(()=>finish(null),18000);
   window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:'ma-musique'},parentOrigin);
  });
 }
