@@ -1,0 +1,17 @@
+/* Système commun Mon Univers : icônes SVG à tracés arrondis et menus contextuels */
+.mu-action-svg{width:1.15em;height:1.15em;display:inline-block;flex:none;overflow:visible}
+.mu-action-svg path{fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+button[data-mu-icon-ready="1"],[role=button][data-mu-icon-ready="1"],a.button[data-mu-icon-ready="1"],.btn[data-mu-icon-ready="1"]{display:inline-flex;align-items:center;justify-content:center;gap:.55em}
+[data-mu-icon-only="1"]{width:42px;min-width:42px;height:42px;min-height:42px;padding:8px!important;border-radius:14px!important}
+.mu-universal-menu{position:fixed;z-index:2147483647;min-width:224px;max-width:min(290px,calc(100vw - 18px));padding:8px;border:1px solid var(--mu-action-accent);border-radius:20px;background:rgba(5,12,30,.94);color:#f4fbff;box-shadow:0 0 0 1px color-mix(in srgb,var(--mu-action-accent) 22%,transparent),0 12px 40px #0008,0 0 24px color-mix(in srgb,var(--mu-action-accent) 25%,transparent);display:grid;gap:3px;font:600 13px/1.3 system-ui,sans-serif}
+.mu-universal-menu[hidden]{display:none}
+.mu-universal-menu button{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:8px 11px;border:1px solid transparent;border-radius:13px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.mu-universal-menu button:hover,.mu-universal-menu button:focus-visible{outline:none;border-color:var(--mu-action-accent);background:color-mix(in srgb,var(--mu-action-accent) 13%,transparent)}
+.mu-universal-menu button .mu-action-svg{width:19px;height:19px;color:var(--mu-action-accent)}
+.mu-universal-menu .mu-menu-separator{height:1px;margin:3px 8px;background:color-mix(in srgb,var(--mu-action-accent) 35%,transparent)}
+:root{--mu-action-accent:#70e8ff}
+:root[data-mu-action-theme=green]{--mu-action-accent:#36f2a0}
+:root[data-mu-action-theme=pink]{--mu-action-accent:#ed7dff}
+:root[data-mu-action-theme=orange]{--mu-action-accent:#ffad67}
+:root[data-mu-action-theme=violet]{--mu-action-accent:#b79aff}
+@media(max-width:640px){.mu-universal-menu{min-width:210px}.mu-universal-menu button{min-height:44px}}
