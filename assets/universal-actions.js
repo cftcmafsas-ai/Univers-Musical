@@ -59,7 +59,32 @@ function item(label,name,fn){const b=document.createElement("button");b.type="bu
 function sep(){const d=document.createElement("div");d.className="mu-menu-separator";d.setAttribute("role","separator");menu.append(d);}
 function place(x,y){menu.hidden=false;menu.style.left="0";menu.style.top="0";const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button")?.focus({preventScroll:true});}
 async function clipboard(value){if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(value);const e=document.createElement("textarea");e.value=value;e.style.cssText="position:fixed;left:-9999px";document.body.append(e);e.select();const ok=document.execCommand("copy");e.remove();if(!ok)throw Error("Presse-papiers indisponible");}
-async function edit(kind,e){e.focus();if(kind==="select"){e.select?.();return;}const a=e.selectionStart??0,b=e.selectionEnd??e.value.length;if(kind==="copy"||kind==="cut"){const v=a!==b?e.value.slice(a,b):String(e.value||"");if(v)await clipboard(v);if(kind==="cut"&&a!==b&&e.setRangeText){e.setRangeText("",a,b,"start");e.dispatchEvent(new Event("input",{bubbles:true}));}}if(kind==="paste"&&navigator.clipboard?.readText&&!e.readOnly&&!e.disabled){const v=await navigator.clipboard.readText();if(e.setRangeText)e.setRangeText(v,a,b,"end");else e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));}}
+async function edit(kind,e){
+e.focus();
+if(e.isContentEditable){
+ const sel=window.getSelection();
+ if(kind==="select"){const r=document.createRange();r.selectNodeContents(e);sel.removeAllRanges();sel.addRange(r);return;}
+ if(kind==="copy"||kind==="cut"){
+  let r;
+  if(sel?.rangeCount&&e.contains(sel.anchorNode))r=sel.getRangeAt(0);
+  else{r=document.createRange();r.selectNodeContents(e);}
+  const v=r.toString();if(v)await clipboard(v);
+  if(kind==="cut"){r.deleteContents();e.dispatchEvent(new Event("input",{bubbles:true}));}
+ }
+ if(kind==="paste"&&navigator.clipboard?.readText){const v=await navigator.clipboard.readText();e.focus();if(!document.execCommand("insertText",false,v)){const r=sel?.rangeCount?sel.getRangeAt(0):document.createRange();r.deleteContents();r.insertNode(document.createTextNode(v));}e.dispatchEvent(new Event("input",{bubbles:true}));}
+ return;
+}
+if(kind==="select"){e.select?.();return;}
+const start=e.selectionStart??0,end=e.selectionEnd??e.value.length;
+const a=start!==end?start:0,b=start!==end?end:e.value.length;
+if(kind==="copy"||kind==="cut"){
+ const v=String(e.value||"").slice(a,b);if(v)await clipboard(v);
+ if(kind==="cut"&&e.setRangeText){e.setRangeText("",a,b,"start");e.dispatchEvent(new Event("input",{bubbles:true}));}
+}
+if(kind==="paste"&&navigator.clipboard?.readText&&!e.readOnly&&!e.disabled){
+ const v=await navigator.clipboard.readText();if(e.setRangeText)e.setRangeText(v,a,b,"end");else e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));
+}
+}
 async function saveAs(e){const a=e?.closest?.("a[href]"),url=e?.dataset?.downloadUrl||e?.dataset?.fileUrl||a?.href;if(url&&url!==location.href){const d=document.createElement("a");d.href=url;d.download=e.dataset?.fileName||a?.download||"";d.rel="noopener";d.click();return;}const v=String(window.getSelection?.()||e?.innerText||document.title+"\\n"+location.href);const blob=new Blob([v],{type:"text/plain;charset=utf-8"});const d=document.createElement("a");d.href=URL.createObjectURL(blob);d.download=(e?.dataset?.fileName||"document").replace(/[\\\\/:*?"<>|]/g,"_")+".txt";d.click();setTimeout(()=>URL.revokeObjectURL(d.href),1000);}
 async function share(e){const a=e?.closest?.("a[href]"),data={title:document.title,url:a?.href||location.href,text:(e?.innerText||"").slice(0,400)};if(navigator.share){await navigator.share(data);return;}await clipboard(data.url);}
 function show(e,x,y){hide();target=e;if(editable(e)){item("Couper","cut",t=>edit("cut",t));item("Copier","copy",t=>edit("copy",t));item("Coller","paste",t=>edit("paste",t));sep();item("Tout sélectionner","select",t=>edit("select",t));item("Annuler","undo",()=>document.execCommand("undo"));item("Rétablir","redo",()=>document.execCommand("redo"));}else{const a=e?.closest?.("a[href]");if(a){item("Ouvrir","open",t=>location.assign(t.closest("a[href]").href));item("Copier le lien","copy",t=>clipboard(t.closest("a[href]").href));}const selected=String(window.getSelection?.()||"").trim();if(selected||e?.innerText)item("Copier le texte","copy",t=>clipboard(String(window.getSelection?.()||t.innerText||"").trim()));item("Partager","share",share);item("Imprimer","print",()=>window.print());item("Enregistrer sous…","saveas",saveAs);if(a||fileLike(e)){sep();item("Télécharger","download",t=>{const link=t.closest("a[href]")||t.querySelector?.("a[href]");const url=t.dataset.downloadUrl||link?.href;if(url){const d=document.createElement("a");d.href=url;d.download=t.dataset.fileName||link?.download||"";d.click();}});}}place(x,y);}
