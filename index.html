@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ma Musique</title>
+<title>Univers musical</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#171735">
 <link rel="icon" href="./Logo%20Rodolphe%20arrondi.JPG" type="image/jpeg">
@@ -505,7 +505,7 @@ main{position:relative;z-index:1}
 </style>
 <link rel="stylesheet" href="assets/folder-mosaic.css?v=1">
 <style id="ma-musique-fond-transparent-v1">
-/* Modèle visuel Ma Musique : image plein écran, interface totalement transparente. */
+/* Modèle visuel Univers musical : image plein écran, interface totalement transparente. */
 html{min-height:100%;background:#090b1c!important}
 body{
   min-height:100vh!important;
@@ -587,7 +587,7 @@ dialog::backdrop{background:transparent!important}
   </div>
  <div class="celestial-gate" aria-hidden="true"></div>
  <div class="brand-line">
-  <h2 class="header-title" data-i18n="brand">Ma Musique</h2>
+  <h2 class="header-title" data-i18n="brand">Univers musical</h2>
   <img class="logo-r" src="Logo%20Rodolphe%20arrondi.JPG" alt="Logo R de Rodolphe">
  </div>
 </header>
@@ -637,7 +637,7 @@ dialog::backdrop{background:transparent!important}
    <iframe id="youtube-frame" class="player-frame" title="Vidéo YouTube dans le lecteur"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
     referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-   <p class="small">La vidéo est lue directement ici, dans Ma Musique.</p>
+   <p class="small">La vidéo est lue directement ici, dans Univers musical.</p>
    <p class="small"><a id="youtube-open-original" class="link" href="https://www.youtube.com/" target="_blank" rel="noopener">Si la lecture ne démarre pas, ouvrir la vidéo sur YouTube</a></p>
   </div>
   <div class="player-art" id="player-art">
@@ -875,8 +875,8 @@ dialog::backdrop{background:transparent!important}
    Guérisseur de l'Âme
   </a>
   l'accompagnement spirituel et bien-être de Rodolphe, ainsi que
-  les autres sites de Rodolphe : Ma Gestion Web, BLEU PRO,
-  Mes Documents et Espace Créatif.
+  les autres sites de Rodolphe : Univers gestion, BLEU PRO,
+  Mes Documents et Univers espace créatif.
  </p>
  <a class="link primary"
  href="https://guerisseur-de-lame.rodolphetorres.workers.dev">
@@ -956,17 +956,17 @@ let nextLocalId = 1;
 
 const say = message => $('status').textContent = message;
 
-/* Source de vérité : Mon Univers. IndexedDB n'est utilisé que pour importer une ancienne bibliothèque, puis est vidé après vérification centrale. */
+/* Source de vérité : Univers. IndexedDB n'est utilisé que pour importer une ancienne bibliothèque, puis est vidé après vérification centrale. */
 let saveTimer = null;
 let musicStateReady = false;
 const centralReady = window.MEM_CENTRAL_READY || new Promise(resolve => window.addEventListener('mon-univers-ready', event => resolve(event.detail), {once:true}));
 async function centralMusicContext(){
  const detail=await centralReady;
  const sb=window.MEM_SB;
- if(!sb||!detail?.user?.id) throw new Error(detail?.error?.message || 'Connexion centrale Mon Univers indisponible.');
+ if(!sb||!detail?.user?.id) throw new Error(detail?.error?.message || 'Connexion centrale Univers indisponible.');
  const {data,error}=await sb.auth.getUser();
  if(error)throw error;
- if(!data.user)throw new Error('La session centrale est absente. Ouvrez Ma Musique depuis Mon Univers pour retrouver vos données et vos sauvegardes.');
+ if(!data.user)throw new Error('La session centrale est absente. Ouvrez Univers musical depuis Univers pour retrouver vos données et vos sauvegardes.');
  return {sb,user:data.user};
 }
 async function removeLegacyMusicStore(){
@@ -1018,10 +1018,10 @@ async function saveMusicState(){
   },{onConflict:'owner_id,app_slug,module_key,record_key'}).select('record_key').single();
   if(error||verified?.record_key!=='library')throw error||new Error('Enregistrement central de la bibliothèque non confirmé.');
   await removeLegacyMusicStore();
-  say('Bibliothèque et playlists enregistrées dans Mon Univers.');
+  say('Bibliothèque et playlists enregistrées dans Univers.');
  }catch(error){
   console.warn('Enregistrement central de la bibliothèque impossible',error);
-  say('Enregistrement central impossible : '+(error.message||'réessayez après reconnexion à Mon Univers.'));
+  say('Enregistrement central impossible : '+(error.message||'réessayez après reconnexion à Univers.'));
  }
 }
 function scheduleMusicSave(){
@@ -1077,7 +1077,7 @@ async function restoreMusicState(){
  }catch(error){
   console.warn('Restauration centrale de la bibliothèque impossible',error);
   musicStateReady=false;
-  say('La bibliothèque centrale ne peut pas être chargée : '+(error.message||'vérifiez votre connexion à Mon Univers.'));
+  say('La bibliothèque centrale ne peut pas être chargée : '+(error.message||'vérifiez votre connexion à Univers.'));
  }
 }
 const youtubeStoreKey = 'mon-espace-musique-youtube-key';
@@ -1181,7 +1181,7 @@ function shareTrack(track){
     navigator.share({
      files:[track.file],
      title:track.name,
-     text:'Morceau partagé depuis Ma Musique'
+     text:'Morceau partagé depuis Univers musical'
     }).catch(error => {
      if(error.name !== 'AbortError') say('Partage impossible : ' + error.message);
     });
@@ -1845,7 +1845,7 @@ jamendoSaveButton.onclick = async () => {
   await window.MEM_SAVE_PREFERENCE('jamendo_client_id',key);
   jamendoKeyInput.value = key;
   lockJamendoKey();
-  $('jamendo-status').textContent = 'Client ID enregistré dans Mon Univers et verrouillé.';
+  $('jamendo-status').textContent = 'Client ID enregistré dans Univers et verrouillé.';
  }catch(error){
   $('jamendo-status').textContent = 'Impossible d’enregistrer le Client ID dans ce navigateur.';
  }
@@ -2118,10 +2118,10 @@ function renderRadar(){
   info.append(strong,note);
   const actions=document.createElement('div');actions.className='actions';
   const like=makeButton(liked.includes(artist)?'Aimé ♥':'J’aime',()=>{
-   if(!liked.includes(artist))liked.push(artist);window.MEM_SAVE_PREFERENCE?.('radar_liked',liked).catch(error=>say('Préférence non enregistrée dans Mon Univers : '+error.message));renderRadar();
+   if(!liked.includes(artist))liked.push(artist);window.MEM_SAVE_PREFERENCE?.('radar_liked',liked).catch(error=>say('Préférence non enregistrée dans Univers : '+error.message));renderRadar();
   });
   like.setAttribute('aria-pressed',String(liked.includes(artist)));actions.append(like);
-  actions.append(makeButton('Pas pour moi',()=>{dismissed.push(artist);window.MEM_SAVE_PREFERENCE?.('radar_dismissed',dismissed).catch(error=>say('Préférence non enregistrée dans Mon Univers : '+error.message));renderRadar();}));
+  actions.append(makeButton('Pas pour moi',()=>{dismissed.push(artist);window.MEM_SAVE_PREFERENCE?.('radar_dismissed',dismissed).catch(error=>say('Préférence non enregistrée dans Univers : '+error.message));renderRadar();}));
   actions.append(makeButton('Explorer sur Jamendo',()=>{
    view('discover');$('jamendo-query').value=artist;searchJamendo();
   }));
@@ -2235,7 +2235,7 @@ document.querySelectorAll('[data-mood]').forEach(button => {
  };
 });
 
-/* Les réglages visuels et la langue sont pilotés exclusivement depuis Mon Univers. */
+/* Les réglages visuels et la langue sont pilotés exclusivement depuis Univers. */
 const centralMusicThemes = [
  ['#efb6cb',340],['#c5b4f3',263],['#acd9f1',202],['#A9CBEF',210],
  ['#afe0ca',153],['#f2c3a5',25],['#eadb9b',49],['#d9b8f2',285]
@@ -2286,9 +2286,9 @@ restoreMusicState().finally(() => {
  if(!audio || !('mediaSession' in navigator)) return;
  const session = navigator.mediaSession;
  const update = () => {
-  const name = title?.textContent?.trim() || 'Ma Musique';
+  const name = title?.textContent?.trim() || 'Univers musical';
   if('MediaMetadata' in window){
-   session.metadata = new MediaMetadata({title:name,artist:'Ma Musique',album:'Bibliothèque personnelle'});
+   session.metadata = new MediaMetadata({title:name,artist:'Univers musical',album:'Bibliothèque personnelle'});
   }
   session.playbackState = audio.paused ? 'paused' : 'playing';
  };
@@ -2313,7 +2313,7 @@ restoreMusicState().finally(() => {
 
 <script src="./app-pwa.js" defer></script>
 
-<!-- Assistant IA global retiré : l’assistant reste accessible depuis Mon Univers. -->
+<!-- Assistant IA global retiré : l’assistant reste accessible depuis Univers. -->
 <script src="https://mon-univers.rodolphetorrestirado.com/ai-panel.js?v=20261206-14" defer></script>
 <script src="https://mon-univers.rodolphetorrestirado.com/window-manager.js?v=20261206-4" defer></script>
 <script type="module" src="assets/i18n.js"></script><script src="assets/folder-mosaic.js?v=1"></script>
@@ -2326,7 +2326,7 @@ restoreMusicState().finally(() => {
     window.MEM_FOLDER_MOSAIC=await window.MonUniversFolderMosaic.mount({
       client,userId:detail.user.id,appSlug:"ma-musique",selector:".playlist-folder"
     });
-  }catch(error){console.error("Personnalisation des playlists Ma Musique",error);}
+  }catch(error){console.error("Personnalisation des playlists Univers musical",error);}
 })();
 </script>
 
