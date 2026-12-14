@@ -989,12 +989,41 @@ async function readLegacyMusicStore(){
   };
  });
 }
+async function registerCentralMusicFile(sb,user,track,kind,path,blob,filename){
+ const now=new Date().toISOString();
+ const {data:indexed,error:indexError}=await sb.from('storage_file_index').upsert({
+  owner_id:user.id,app_slug:'ma-musique',canonical_path:path,file_name:filename,
+  mime_type:blob.type||'application/octet-stream',size_bytes:Number(blob.size||0),
+  modified_at:now,updated_at:now,
+  metadata:{source:'univers-musical',module_key:'music-library',track_id:String(track.id||''),asset_kind:kind}
+ },{onConflict:'owner_id,app_slug,canonical_path'}).select('id').single();
+ if(indexError)throw indexError;
+ if(!indexed?.id)throw new Error('Le fichier audio n’a pas été inscrit dans le catalogue central.');
+ const replicaPayload={
+  owner_id:user.id,file_id:indexed.id,target:'cloud',bucket_id:'mon-univers',object_path:path,
+  size_bytes:Number(blob.size||0),replica_status:'verified',verified_at:now,last_checked_at:now,updated_at:now
+ };
+ const {data:replicas,error:replicaLookupError}=await sb.from('storage_file_replicas').select('id')
+  .eq('owner_id',user.id).eq('file_id',indexed.id).eq('target','cloud')
+  .eq('bucket_id','mon-univers').eq('object_path',path);
+ if(replicaLookupError)throw replicaLookupError;
+ if(replicas?.length){
+  const {error}=await sb.from('storage_file_replicas').update(replicaPayload).in('id',replicas.map(row=>row.id));
+  if(error)throw error;
+ }else{
+  const {error}=await sb.from('storage_file_replicas').insert(replicaPayload);
+  if(error)throw error;
+ }
+}
 async function centralUploadTrack(sb,user,track,kind,blob){
  if(!blob)return track[kind==='audio'?'filePath':'offlinePath']||null;
- const filename=(track.file?.name||track.name||track.id||'audio').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
- const path=user.id+'/'+String(track.id).replace(/[^a-zA-Z0-9_-]/g,'_')+'/'+kind+'-'+filename;
- const {error}=await sb.storage.from('ma-musique-private').upload(path,blob,{upsert:true,contentType:blob.type||'audio/mpeg',cacheControl:'3600'});
+ const originalName=String(track.file?.name||track.name||track.id||'audio').slice(0,255);
+ const filename=originalName.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'audio';
+ const trackId=String(track.id||Date.now()).replace(/[^a-zA-Z0-9_-]/g,'_');
+ const path=user.id+'/ma-musique/'+trackId+'/'+kind+'-'+filename;
+ const {error}=await sb.storage.from('mon-univers').upload(path,blob,{upsert:true,contentType:blob.type||'audio/mpeg',cacheControl:'3600'});
  if(error)throw error;
+ await registerCentralMusicFile(sb,user,track,kind,path,blob,originalName);
  return path;
 }
 async function saveMusicState(){
@@ -1009,7 +1038,7 @@ async function saveMusicState(){
     remote:!!track.remote,youtubeId:track.youtubeId||null,jamendo:!!track.jamendo,
     thumbnail:track.thumbnail||'',downloadAllowed:!!track.downloadAllowed,
     downloadUrl:track.downloadUrl||'',filename:track.filename||'',pageUrl:track.pageUrl||'',
-    filePath,offlinePath,fileName:track.file?.name||'',fileType:track.file?.type||''
+    filePath,offlinePath,storageBucket:(filePath||offlinePath)?'mon-univers':null,fileName:track.file?.name||'',fileType:track.file?.type||''
    });
   }
   const payload={tracks:savedTracks,favorites:[...favorites],playlist,userPlaylists,offlineJamendo:offlineJamendo.map(track=>track.id)};
@@ -1056,13 +1085,13 @@ async function restoreMusicState(){
   for(const item of saved.tracks||[]){
    const track={...item};
    if(item.filePath){
-    const {data:signed,error:signedError}=await sb.storage.from('ma-musique-private').createSignedUrl(item.filePath,300);
+    const {data:signed,error:signedError}=await sb.storage.from(item.storageBucket||'mon-univers').createSignedUrl(item.filePath,300);
     if(signedError)throw signedError;
     const response=await fetch(signed.signedUrl);if(!response.ok)throw new Error('Un titre centralisé ne peut pas être téléchargé.');
     const blob=await response.blob();track.file=new File([blob],item.fileName||item.name,{type:item.fileType||blob.type||'audio/mpeg'});track.url=URL.createObjectURL(track.file);
    }
    if(item.offlinePath){
-    const {data:signed,error:signedError}=await sb.storage.from('ma-musique-private').createSignedUrl(item.offlinePath,300);
+    const {data:signed,error:signedError}=await sb.storage.from(item.storageBucket||'mon-univers').createSignedUrl(item.offlinePath,300);
     if(signedError)throw signedError;
     const response=await fetch(signed.signedUrl);if(!response.ok)throw new Error('Une copie hors connexion ne peut pas être restaurée.');
     track.offlineBlob=await response.blob();track.offlineUrl=URL.createObjectURL(track.offlineBlob);
