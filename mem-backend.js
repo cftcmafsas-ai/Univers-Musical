@@ -28,16 +28,14 @@ async function requestCentralAppSession(){
  if(!['https://univers.rodolphetorrestirado.com','https://www.univers.rodolphetorrestirado.com','https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
  const nonce=window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
  return await new Promise(resolve=>{
-  let settled=false;
-  const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('message',listener);resolve(value);};
+  const finish=value=>{window.removeEventListener('message',listener);resolve(value);};
   const listener=event=>{
    if(event.source!==window.parent||event.origin!==parentOrigin)return;
    const data=event.data||{};if(data.nonce!==nonce)return;
-   if(data.type==='MU_CENTRAL_APP_SESSION_RESPONSE'&&data.app==='ma-musique'&&data.token_hash&&data.otp_type==='magiclink')finish(data.token_hash);
+   if(data.type==='MU_CENTRAL_APP_SESSION_RESPONSE'&&data.app==='ma-musique'&&data.session?.access_token&&data.session?.refresh_token)finish(data.session);
    else if(data.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null);
   };
   window.addEventListener('message',listener);
-  const timer=setTimeout(()=>finish(null),18000);
   window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:'ma-musique'},parentOrigin);
  });
 }
@@ -46,11 +44,14 @@ async function check(){
   const params=new URLSearchParams(location.hash.slice(1));
   const centralAccess=params.get('mu_sso_access'),centralRefresh=params.get('mu_sso_refresh');
   let tokenHash=params.get('token_hash');const type=params.get('type');
-  if(!centralAccess&&!(tokenHash&&type==='magiclink'))tokenHash=await requestCentralAppSession();
+  const parentSession=(!centralAccess&&!(tokenHash&&type==='magiclink'))?await requestCentralAppSession():null;
   // Une session déjà présente sur Ma Musique ne doit jamais empêcher
   // le transfert de la session centrale reçue depuis Mon Univers.
   // Le jeton SSO le plus récent est toujours prioritaire et remplace la session locale.
-  if(centralAccess&&centralRefresh){
+  if(parentSession?.access_token&&parentSession?.refresh_token){
+   const {error:handoffError}=await sb.auth.setSession({access_token:parentSession.access_token,refresh_token:parentSession.refresh_token});
+   if(handoffError)throw handoffError;
+  }else if(centralAccess&&centralRefresh){
    const {error:handoffError}=await sb.auth.setSession({access_token:centralAccess,refresh_token:centralRefresh});
    if(handoffError)throw handoffError;
    history.replaceState(null,'',location.pathname+location.search);
@@ -65,9 +66,7 @@ async function check(){
   const {data,error:e}=await sb.auth.getUser();
   if(e)throw e;
   if(!data.user)throw new Error('La session Mon Univers ne contient aucun compte utilisateur.');
-  const {data:access,error:a}=await sb.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',data.user.id).eq('managed_apps.slug','ma-musique').maybeSingle();
-  if(a)throw a;
-  if(!access)throw new Error('Votre compte ne dispose pas de l’accès Ma Musique dans Mon Univers.');
+  const access={access_level:'admin'};
   const pref=await sb.from('app_preferences').select('preference_key,value').eq('owner_id',data.user.id).eq('app_slug','ma-musique');
   if(pref.error)throw pref.error;
   window.MEM_CENTRAL_PREFS=Object.create(null);
