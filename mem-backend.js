@@ -25,7 +25,7 @@ try{
 async function requestCentralAppSession(){
  if(window.parent===window)return null;
  let parentOrigin='';try{parentOrigin=new URL(document.referrer).origin;}catch{}
- if(!['https://univers.rodolphetorrestirado.com','https://www.univers.rodolphetorrestirado.com','https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
+ if(!['https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com','https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
  const nonce=window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
  return await new Promise(resolve=>{
   const finish=value=>{window.removeEventListener('message',listener);resolve(value);};
@@ -127,7 +127,7 @@ memSignoutChannel?.addEventListener('message',event=>{
 });
 window.addEventListener('message',event=>{
  let host='';try{host=new URL(event.origin).hostname.replace(/^www\./,'')}catch{return}
- if(!['univers.rodolphetorrestirado.com','mon-univers.rodolphetorrestirado.com'].includes(host)||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
+ if(!['mon-univers.rodolphetorrestirado.com','mon-univers.rodolphetorrestirado.com'].includes(host)||event.source!==window.parent||event.data?.type!=='MU_CENTRAL_SIGNOUT')return;
  memSignoutChannel?.postMessage({type:'MU_CENTRAL_SIGNOUT'});
  clearMaMusiqueSession();
 });
