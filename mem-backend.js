@@ -12,7 +12,11 @@ let sb;
 try{
  if(!window.supabase?.createClient)throw new Error('Le service Supabase ne peut pas être initialisé.');
  if(!window.MEM_SUPABASE_URL||!window.MEM_SUPABASE_KEY)throw new Error('La configuration centrale est absente.');
- sb=window.supabase.createClient(window.MEM_SUPABASE_URL,window.MEM_SUPABASE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ const sessionStorageAdapter=(function(){
+  try{const storage=window.sessionStorage,probe="__mem_session_probe__";storage.setItem(probe,"1");storage.removeItem(probe);return storage;}
+  catch(storageError){console.warn("Stockage de session du navigateur indisponible ; session temporaire en mémoire.",storageError);const values=new Map();return {getItem:key=>values.has(key)?values.get(key):null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key),key:index=>Array.from(values.keys())[index]??null,get length(){return values.size;}};}
+ })();
+ sb=window.supabase.createClient(window.MEM_SUPABASE_URL,window.MEM_SUPABASE_KEY,{auth:{storage:sessionStorageAdapter,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
  window.MEM_SB=sb;
 }catch(error){
  publishUnavailable(error);
@@ -22,7 +26,7 @@ async function requestCentralAppSession(){
  if(window.parent===window)return null;
  let parentOrigin='';try{parentOrigin=new URL(document.referrer).origin;}catch{}
  if(!['https://univers.rodolphetorrestirado.com','https://www.univers.rodolphetorrestirado.com','https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'].includes(parentOrigin))return null;
- const nonce=crypto.randomUUID();
+ const nonce=window.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
  return await new Promise(resolve=>{
   let settled=false;
   const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('message',listener);resolve(value);};
@@ -116,7 +120,9 @@ async function clearMaMusiqueSession(){
  if(memSignoutTask)await memSignoutTask;
  window.dispatchEvent(new CustomEvent('mon-univers-signed-out'));
 }
-const memSignoutChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('mu-central-signout-v1'):null;
+let memSignoutChannel=null;
+try{if(typeof BroadcastChannel!=='undefined')memSignoutChannel=new BroadcastChannel('mu-central-signout-v1');}
+catch(error){console.warn('Canal de déconnexion inter-onglets indisponible ; la déconnexion directe reste active.',error);}
 memSignoutChannel?.addEventListener('message',event=>{
  if(event.data?.type==='MU_CENTRAL_SIGNOUT')clearMaMusiqueSession();
 });
